@@ -70,7 +70,7 @@ const CATS={Jedzenie:'#feea53',Dom:'#1ed1fc',Transport:'#bc8a35',Zakupy:'#f3bcf5
 // Stored category keys stay Polish so entries already saved keep working.
 const EN={Przelewy:'Demo transfers',Jedzenie:'Food',Dom:'Home',Transport:'Transport',Zakupy:'Shopping',Rozrywka:'Fun',Zdrowie:'Health',Rachunki:'Bills',Inne:'Other','Wypłata':'Paycheck',Prezent:'Gift',Zwrot:'Refund','Sprzedaż':'Sale'},L=c=>EN[c]||c||'';
 // Fictional accounts for simulated transfers. No real money moves.
-const PEOPLE=[['maya','Maya Fox','#f3bcf5'],['leo','Leo Stone','#1ed1fc'],['ada','Ada Moss','#64cd56'],['nico','Nico Vale','#feea53'],['zoe','Zoe Hart','#a26beb'],['sam','Sam Reed','#1fa5ee']].map(([id,name,color])=>({id,name,color}));
+const PEOPLE=[['maya','Maya F.','#f3bcf5'],['leo','Leo S.','#1ed1fc'],['ada','Ada M.','#64cd56'],['nico','Nico V.','#feea53'],['zoe','Zoe H.','#a26beb'],['sam','Sam R.','#1fa5ee']].map(([id,name,color])=>({id,name,color}));
 const who=id=>PEOPLE.find(p=>p.id===id),label=t=>t.to?'Demo to '+(who(t.to)?.name||'account'):t.note||L(t.cat)||names[t.type];
 const ICO={home:'<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4zM4 7l11-4v4M16 13.5h.1"/>',hist:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',add:'<path d="M12 5v14M5 12h14"/>',stat:'<path d="M5 20v-7M12 20V4M19 20v-11"/>',jar:'<path d="M7 3h10M8 3v3c-3 1-4 3-4 6v6a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-6c0-3-1-5-4-6V3M4 14h16"/>'};
 const TABS=[['home','Wallet'],['hist','History'],['add','Add'],['stat','Budget'],['jar','Jar']];
