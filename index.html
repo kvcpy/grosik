@@ -161,5 +161,10 @@ function local(){let m={};try{m=JSON.parse(localStorage.getItem('grosik'))||{}}c
 if(VIEWS[location.hash.slice(1)])view=location.hash.slice(1);
 local();
 navigator.storage?.persist?.().catch(()=>{});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){
+ // Reload once when a new version takes over, unless a form is open.
+ const had=!!navigator.serviceWorker.controller;let done=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done&&!$('dlg').open){done=true;location.reload()}});
+ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{});
+}
 }</script></body></html>
