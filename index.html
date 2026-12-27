@@ -66,9 +66,12 @@ dialog::backdrop{background:#000a}dialog h2{font-size:24px;margin:0}
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const zl=g=>(g/100).toLocaleString('en-US',{style:'currency',currency:'USD'});
 const pad=n=>String(n).padStart(2,'0'),day=(d=new Date)=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const CATS={Jedzenie:'#feea53',Dom:'#1ed1fc',Transport:'#bc8a35',Zakupy:'#f3bcf5',Rozrywka:'#a26beb',Zdrowie:'#ff6b57',Rachunki:'#1fa5ee',Inne:'#c4c5cb'},INC=['Wypłata','Prezent','Zwrot','Sprzedaż','Inne'];
+const CATS={Jedzenie:'#feea53',Dom:'#1ed1fc',Transport:'#bc8a35',Zakupy:'#f3bcf5',Rozrywka:'#a26beb',Zdrowie:'#ff6b57',Rachunki:'#1fa5ee',Przelewy:'#ca8cf7',Inne:'#c4c5cb'},INC=['Wypłata','Prezent','Zwrot','Sprzedaż','Inne'];
 // Stored category keys stay Polish so entries already saved keep working.
-const EN={Jedzenie:'Food',Dom:'Home',Transport:'Transport',Zakupy:'Shopping',Rozrywka:'Fun',Zdrowie:'Health',Rachunki:'Bills',Inne:'Other','Wypłata':'Paycheck',Prezent:'Gift',Zwrot:'Refund','Sprzedaż':'Sale'},L=c=>EN[c]||c||'';
+const EN={Przelewy:'Demo transfers',Jedzenie:'Food',Dom:'Home',Transport:'Transport',Zakupy:'Shopping',Rozrywka:'Fun',Zdrowie:'Health',Rachunki:'Bills',Inne:'Other','Wypłata':'Paycheck',Prezent:'Gift',Zwrot:'Refund','Sprzedaż':'Sale'},L=c=>EN[c]||c||'';
+// Fictional accounts for simulated transfers. No real money moves.
+const PEOPLE=[['maya','Maya Fox','#f3bcf5'],['leo','Leo Stone','#1ed1fc'],['ada','Ada Moss','#64cd56'],['nico','Nico Vale','#feea53'],['zoe','Zoe Hart','#a26beb'],['sam','Sam Reed','#1fa5ee']].map(([id,name,color])=>({id,name,color}));
+const who=id=>PEOPLE.find(p=>p.id===id),label=t=>t.to?'Demo to '+(who(t.to)?.name||'account'):t.note||L(t.cat)||names[t.type];
 const ICO={home:'<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4zM4 7l11-4v4M16 13.5h.1"/>',hist:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',add:'<path d="M12 5v14M5 12h14"/>',stat:'<path d="M5 20v-7M12 20V4M19 20v-11"/>',jar:'<path d="M7 3h10M8 3v3c-3 1-4 3-4 6v6a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-6c0-3-1-5-4-6V3M4 14h16"/>'};
 const TABS=[['home','Wallet'],['hist','History'],['add','Add'],['stat','Budget'],['jar','Jar']];
 const coin=(x,y)=>`<ellipse cx="${x}" cy="${y+7}" rx="26" ry="10" fill="#bc8a35"/><ellipse cx="${x}" cy="${y}" rx="26" ry="10" fill="#feea53"/><ellipse cx="${x}" cy="${y}" rx="17" ry="6" fill="none" stroke="#bc8a35" stroke-width="2"/>`;
@@ -85,24 +88,25 @@ const sum=(t,f=()=>1)=>all('tx').reduce((s,d)=>s+(d.type===t&&f(d)?d.amt:0),0);
 const jar=()=>sum('save')-sum('take'),bal=()=>sum('in')-sum('out')-jar();
 const inM=m=>d=>d.date.slice(0,7)===m,paid=b=>all('tx').some(t=>t.bill===b.id&&inM(day().slice(0,7))(t));
 const names={save:'Into the jar',take:'From the jar'};
-const row=t=>`<button class="row" data-a="edit" data-id="${esc(t.id)}"><i style="background:${t.type==='in'?'var(--mint)':t.type==='out'?CATS[t.cat]||'#c4c5cb':'#64cd56'}" aria-hidden="true">${esc((t.note||L(t.cat)||'J')[0].toUpperCase())}</i><div>${esc(t.note||L(t.cat)||names[t.type])}<small>${esc(t.note&&t.cat?L(t.cat)+', ':'')}${esc(new Date(t.date+'T12:00').toLocaleDateString('en-US',{day:'numeric',month:'long'}))}</small></div><strong class="${t.type==='in'?'in':''}">${t.type==='in'||t.type==='take'?'+':'−'}${zl(t.amt)}</strong></button>`;
+const row=t=>`<button class="row" data-a="edit" data-id="${esc(t.id)}"><i style="background:${t.type==='in'?'var(--mint)':t.type==='out'?CATS[t.cat]||'#c4c5cb':'#64cd56'}" aria-hidden="true">${esc((t.to?who(t.to)?.name||'D':t.note||L(t.cat)||'J')[0].toUpperCase())}</i><div>${esc(label(t))}<small>${esc(t.to?(t.note?t.note+', ':''):t.note&&t.cat?L(t.cat)+', ':'')}${esc(new Date(t.date+'T12:00').toLocaleDateString('en-US',{day:'numeric',month:'long'}))}</small></div><strong class="${t.type==='in'?'in':''}">${t.type==='in'||t.type==='take'?'+':'−'}${zl(t.amt)}</strong></button>`;
 const rows=h=>`<div class="rows">${h}</div>`,pic=k=>`<div class="pic">${ART[k]}</div>`;
 const mname=m=>new Date(m+'-15T12:00').toLocaleDateString('en-US',{month:'long',year:'numeric'});
 const limitCard=m=>{const o=sum('out',inM(m)),l=conf().limit;return `<div class="card"><p class="dim">Spent this month</p><p class="big">${zl(o)}</p>${l?`<div class="bar"><u style="width:${Math.min(100,o/l*100)}%;background:${o>l?'var(--coral)':'var(--sun)'}"></u></div><p class="dim">${o>l?'Over the limit by '+zl(o-l):zl(l-o)+' left of '+zl(l)}</p>`:'<p class="dim">No limit set yet</p>'}${pic('stat')}<button class="pill" style="margin-top:16px" data-a="limit">${l?'Change limit':'Set monthly limit'}</button></div>`};
 const VIEWS={
 home(){const m=day().slice(0,7),o=sum('out',inM(m)),l=conf().limit,b=all('bill'),n=b.filter(x=>!paid(x)).length,r=txs().slice(0,4);
-return `<div class="card"><p>Balance</p><p class="big">${ready?zl(bal()):'Loading…'}</p><div class="two" style="margin-top:22px"><button class="pill" data-a="in">Add income</button><button class="pill" data-a="out">Add expense</button></div></div>
+return `<div class="card"><p>Balance</p><p class="big">${ready?zl(bal()):'Loading…'}</p><div class="two" style="margin-top:22px"><button class="pill" data-a="in">Add income</button><button class="pill" data-a="out">Add expense</button></div><button class="pill" style="margin-top:12px" data-go="send">Send demo money</button></div>
 <div class="two tiles">${[['jar','Savings jar',zl(jar())],['stat','Budget',l?(o>l?'Over the limit':zl(l-o)+' left'):'Set a limit'],['bill','Bills',b.length?(n?n+' to pay':'All paid'):'Add regular bills'],['hist','History','Entries: '+all('tx').length]].map(t=>`<button class="tile" data-go="${t[0]}"><b>${t[1]}</b><span>${t[2]}</span>${ART[t[0]]}</button>`).join('')}</div>${r.length?'<h2>Recent</h2>'+rows(r.map(row).join('')):''}`},
 hist(){return `<div class="card"><p class="dim">Entries</p><p class="big">${all('tx').length}</p>${pic('hist')}</div><input id="q" type="search" placeholder="Search by note or category" aria-label="Search" value="${esc(q)}"><div id="list">${list()}</div>`},
 stat(){const o=sum('out',inM(mon)),i=sum('in',inM(mon)),c=Object.keys(CATS).map(k=>[k,sum('out',d=>inM(mon)(d)&&d.cat===k)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
 return `<div class="month"><button data-m="-1" aria-label="Previous month">‹</button><p>${mname(mon)}</p><button data-m="1" aria-label="Next month">›</button></div>${mon===day().slice(0,7)?limitCard(mon):`<div class="card"><p class="dim">Spent</p><p class="big">${zl(o)}</p>${pic('stat')}</div>`}<div class="two" style="margin-top:12px"><div class="card"><p class="dim">Income</p><p class="in">${zl(i)}</p></div><div class="card"><p class="dim">Net</p><p>${zl(i-o)}</p></div></div><h2>Where the money goes</h2><div class="rows">${c.map(x=>`<div class="cat"><p><span>${L(x[0])}</span><span>${zl(x[1])}</span></p><div class="bar"><u style="width:${x[1]/c[0][1]*100}%;background:${CATS[x[0]]}"></u></div></div>`).join('')||'<p class="dim" style="padding:12px 0">No expenses this month.</p>'}</div>`},
 jar(){const j=jar(),g=conf().goal,h=txs().filter(t=>t.type==='save'||t.type==='take');return `<div class="card"><p>${esc(conf().goalName||'Saved')}</p><p class="big">${zl(j)}</p>${g?`<div class="bar"><u style="width:${Math.min(100,j/g*100)}%;background:#64cd56"></u></div><p class="dim">${j>=g?'Goal reached':zl(g-j)+' to go until '+zl(g)}</p>`:''}${pic('jar')}<div class="two" style="margin-top:18px"><button class="pill" data-a="save">Put in</button><button class="pill" data-a="take" ${j>0?'':'disabled'}>Take out</button></div><button class="pill" style="margin-top:12px" data-a="goal">${g?'Change goal':'Set a goal'}</button></div>${h.length?'<h2>Jar activity</h2>'+rows(h.map(row).join('')):''}`},
+send(){const h=txs().filter(t=>t.to);return `<div class="card"><p class="dim">Available to send</p><p class="big">${zl(bal())}</p><p class="dim">This is a simulation. The accounts are fictional and no real money moves.</p></div><h2>Demo accounts</h2>${rows(PEOPLE.map(p=>`<button class="row" data-a="send" data-to="${p.id}"><i style="background:${p.color}" aria-hidden="true">${p.name[0]}</i><div>${p.name}<small>Received ${zl(sum('out',t=>t.to===p.id))}</small></div><strong>Send</strong></button>`).join(''))}${h.length?'<h2>Demo transfers</h2>'+rows(h.map(row).join('')):''}`},
 bill(){const b=all('bill').sort((a,b)=>a.day-b.day);return `<div class="card"><p class="dim">Monthly bills</p><p class="big">${zl(b.reduce((s,x)=>s+x.amt,0))}</p>${pic('bill')}<button class="pill" style="margin-top:16px" data-a="bill">Add a bill</button></div>${b.length?'<h2>Your bills</h2>':''}${b.length?rows(b.map(x=>`<div class="row"><button data-a="bill" data-id="${esc(x.id)}" style="flex:1;text-align:left">${esc(x.name)}<small>${zl(x.amt)}, due on day ${+x.day}</small></button><button class="pill" style="width:auto;min-height:44px" data-a="pay" data-id="${esc(x.id)}" ${paid(x)?'disabled':''}>${paid(x)?'Paid':'Mark paid'}</button></div>`).join('')):''}<p class="dim" style="padding:14px 4px">“Mark paid” only records the expense in Grosik. Make the payment with your bank.</p>`}};
-function list(){const s=q.toLowerCase(),r=txs().filter(t=>[t.note,L(t.cat),names[t.type]].join(' ').toLowerCase().includes(s));
+function list(){const s=q.toLowerCase(),r=txs().filter(t=>[t.note,label(t),L(t.cat),names[t.type]].join(' ').toLowerCase().includes(s));
 const g={};r.forEach(t=>(g[t.date.slice(0,7)]??=[]).push(t));return Object.entries(g).map(([k,v])=>`<h2>${mname(k)}</h2>`+rows(v.map(row).join(''))).join('')||`<div class="empty"><p>${s?'Nothing matches your search':'No entries yet'}</p>${s?'':'<button class="pill main" data-a="out">Add your first expense</button>'}</div>`}
 function render(){
  if(view==='hist'&&$('q'))$('list').innerHTML=list();else $('main').innerHTML=VIEWS[view]();
- $('title').textContent={home:'Wallet',hist:'History',stat:'Budget',jar:'Savings jar',bill:'Bills'}[view];
+ $('title').textContent={home:'Wallet',hist:'History',stat:'Budget',jar:'Savings jar',bill:'Bills',send:'Send demo money'}[view];
  $('nav').innerHTML=TABS.map(([k,n])=>`<button ${k==='add'?'class="add" data-a="out" aria-label="Add expense"':`data-go="${k}"`} ${k===view?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>${k==='add'?'':n}</button>`).join('');
  if(!ready)document.querySelectorAll('[data-a]').forEach(b=>b.disabled=true)}
 function go(v){if(!VIEWS[v])v='home';view=v;$('main').innerHTML='';render();$('main').scrollTop=0;if(location.hash.slice(1)!==v)location.hash=v}
@@ -111,19 +115,21 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 async function put(d){try{await store.set(d.id,d);return true}catch(e){toast('Could not save. Try again.')}}
 async function del(d){try{await store.del(d.id);toast('Deleted',()=>put(d))}catch(e){toast('Could not delete.')}}
 const parse=s=>{s=s.replace(/[\s\u00a0$]/g,'');s=/\.|,\d{3}$/.test(s)?s.replace(/,/g,''):s.replace(',','.');return /^\d{1,9}(\.\d{1,2})?$/.test(s)?Math.round(s*100):0};
-const T={in:'New income',out:'New expense',save:'Put in the jar',take:'Take from the jar',goal:'Jar goal',limit:'Monthly limit',bill:'Bill'};
-function open(kind,id,vals){const d=id&&docs[id]||{},c=conf(),tx=['in','out','save','take'].includes(kind);sheet={kind,id};
+const T={in:'New income',out:'New expense',save:'Put in the jar',take:'Take from the jar',goal:'Jar goal',limit:'Monthly limit',bill:'Bill',send:'Demo transfer'};
+function open(kind,id,vals,to){const d=id&&docs[id]||{},c=conf(),tx=['in','out','save','take','send'].includes(kind);to=d.to||to;sheet={kind,id,to};
  const a=d.amt||(kind==='goal'?c.goal:kind==='limit'?c.limit:0);
  const inp=(k,l,v,x='')=>`<label>${l}<input id="f-${k}" value="${esc(v)}" autocomplete="off" ${x}></label>`;
- const cats=kind==='in'?INC:Object.keys(CATS);
- $('dt').textContent=id?'Edit entry':T[kind];
+ const cats=kind==='in'?INC:Object.keys(CATS).filter(k=>k!=='Przelewy');
+ $('dt').textContent=kind==='send'?'Demo to '+who(to).name:id?'Edit entry':T[kind];
  $('form').innerHTML=(kind==='goal'?inp('name','What are you saving for?',c.goalName,'maxlength="40"'):kind==='bill'?inp('name','Name',d.name,'maxlength="40"'):'')+inp('amt','Amount ($)',a?(a/100).toFixed(2):'','inputmode="decimal" placeholder="0.00"')+
  (kind==='in'||kind==='out'?`<label>Category<select id="f-cat">${cats.map(k=>`<option value="${k}" ${k===d.cat?'selected':''}>${L(k)}</option>`).join('')}</select></label>`:'')+
  (tx?inp('note','Note (optional)',d.note,'maxlength="60"')+inp('date','Date',d.date||day(),'type="date"'):'')+(kind==='bill'?inp('day','Due day (1–31)',d.day||10,'inputmode="numeric"'):'')+
- `<p id="err" role="alert"></p><div class="two"><button type="button" class="pill" data-x="close">Cancel</button><button class="pill main">Save</button></div>${id?'<button type="button" class="pill bad" data-x="del">Delete</button>':''}`;
+ `<p id="err" role="alert"></p><div class="two"><button type="button" class="pill" data-x="close">Cancel</button><button class="pill main">${kind==='send'&&!id?'Send demo':'Save'}</button></div>${id?'<button type="button" class="pill bad" data-x="del">Delete</button>':''}`;
  for(const k in vals||{})if($('f-'+k))$('f-'+k).value=vals[k];
  if(!$('dlg').open)$('dlg').showModal();(kind==='bill'||kind==='goal'?$('f-name'):$('f-amt')).focus()}
 const vals=()=>Object.fromEntries([...$('form').querySelectorAll('[id^=f-]')].map(e=>[e.id.slice(2),e.value]));
+function sent(d){const p=who(d.to);$('dt').textContent='Demo transfer complete';
+ $('form').innerHTML=`<div class="card" style="background:var(--btn);margin:18px 0;text-align:center"><p class="big">${zl(d.amt)}</p><p>to ${p.name}</p>${d.note?`<p class="dim">${esc(d.note)}</p>`:''}<p style="margin-top:12px;font-weight:700">Simulation: no real money was sent</p></div><button type="button" class="pill main" data-x="close">Done</button>`;$('form').querySelector('button').focus()}
 let busy=false;
 $('form').onsubmit=async e=>{e.preventDefault();if(busy)return;const v=vals(),{kind,id}=sheet,old=docs[id]||{},amt=parse(v.amt),bad=s=>$('err').textContent=s;
  if(!amt)return bad('Enter an amount above zero, such as 25.50.');
@@ -132,15 +138,16 @@ $('form').onsubmit=async e=>{e.preventDefault();if(busy)return;const v=vals(),{k
  else if(kind==='bill'){const n=+v.day;if(!v.name.trim())return bad('Enter a name for the bill.');if(!(Number.isInteger(n)&&n>0&&n<32))return bad('The day must be from 1 to 31.');d={id:id||uid(),k:'bill',name:v.name.trim(),amt,day:n}}
  else{if(!/^\d{4}-\d\d-\d\d$/.test(v.date))return bad('Choose a date.');const was=old.type==='save'?-old.amt:old.type==='take'?old.amt:0;
   if((kind==='take'?-amt:kind==='save'?amt:0)+jar()+was<0)return bad('There isn’t that much in the jar.');
-  d={...old,id:id||uid(),k:'tx',type:kind,amt,note:v.note.trim(),date:v.date,at:old.at||Date.now()};if(v.cat)d.cat=v.cat}
- busy=true;if(await put(d)){$('dlg').close();toast('Saved')}else bad('Not saved. Check your connection.');busy=false};
+  if(kind==='send'&&amt>bal()+(old.amt||0))return bad('Your balance is '+zl(bal()+(old.amt||0))+'. Enter a smaller amount.');
+  d={...old,id:id||uid(),k:'tx',type:kind==='send'?'out':kind,amt,note:v.note.trim(),date:v.date,at:old.at||Date.now()};if(v.cat)d.cat=v.cat;if(kind==='send'){d.to=sheet.to;d.cat='Przelewy'}}
+ busy=true;if(await put(d)){if(kind==='send'&&!id)sent(d);else{$('dlg').close();toast('Saved')}}else bad('Not saved. Check your connection.');busy=false};
 $('dlg').onclick=e=>{const x=e.target.dataset.x;if(x==='close'||e.target===$('dlg'))$('dlg').close();
  if(x==='del'){const d=docs[sheet.id];if(d.type==='save'&&jar()-d.amt<0)return $('err').textContent='Delete the money taken from the jar first.';$('dlg').close();del(d)}};
-$('app').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const {a,go:g,id,m}=b.dataset;
+$('app').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const {a,go:g,id,m,to}=b.dataset;
  if(g)go(g);else if(m){const [y,n]=mon.split('-');mon=day(new Date(y,n-1+ +m,15)).slice(0,7);render()}
- else if(a==='edit')open(docs[id].type,id);
+ else if(a==='edit')open(docs[id].to?'send':docs[id].type,id);
  else if(a==='pay'){b.disabled=true;const x=docs[id],t={id:'b-'+id+'-'+day().slice(0,7),k:'tx',type:'out',amt:x.amt,cat:'Rachunki',note:x.name,date:day(),at:Date.now(),bill:id};put(t).then(ok=>ok?toast('Marked as paid',()=>del(t)):render())}
- else if(a)open(a,id)};
+ else if(a)open(a,id,null,to)};
 $('main').oninput=e=>{if(e.target.id==='q'){q=e.target.value;$('list').innerHTML=list()}};
 addEventListener('hashchange',()=>{const h=location.hash.slice(1)||'home';if(h!==view)go(h)});
 const note=s=>{$('note').textContent=s||'';$('note').hidden=!s};
